@@ -1,92 +1,175 @@
 ---
-title: "How to Configure Azure AI Foundry with Continue"
+title: "Azure OpenAI Service & Azure AI Foundry"
 slug: ../azure
-sidebarTitle: "Azure AI Foundry"
+sidebarTitle: "Azure"
 ---
 
+<Warning>
+
+  **Important**: Azure has two different AI services with different configuration requirements:
+
+  - **Azure OpenAI Service**: GPT models only, uses `provider: azure`
+  - **Azure AI Foundry**: Multi-provider platform (Anthropic, DeepSeek, Meta, etc.), uses native providers
+
+</Warning>
+
+## Azure AI Foundry (Anthropic, DeepSeek, Meta, etc.)
+
 <Info>
-  Create an Azure AI Foundry resource in the [Azure Portal](https://portal.azure.com)
+
+  Azure AI Foundry is a multi-provider platform that hosts various AI models including Anthropic Claude, DeepSeek, Meta Llama, and others.
+
+  Create an Azure AI Foundry resource in the [Azure Portal](https://portal.azure.com).
+
 </Info>
+
+**Key Principle**: Use the **native provider** (not `azure`) with Azure AI Foundry URLs.
+
+### Anthropic (Claude)
 
 <Tabs>
   <Tab title="YAML">
-  ```yaml title="config.yaml"
-  name: My Config
-  version: 0.0.1
-  schema: v1
-
-  models:
-    - name: <Model_NAME>
-      provider: azure
-      model: <MODEL_ID>
-      apiBase: <YOUR_DEPLOYMENT_BASE>
-      apiKey: <YOUR_AZURE_API_KEY> # If you use subscription key, try using Azure gateway to rename it apiKey
-      env:
-        deployment: <YOUR_DEPLOYMENT_NAME>
-        apiType: azure-foundry # Or "azure-openai" if using OpenAI models
-        apiVersion: 2023-07-01-preview # Azure API version
-  ```
+    ```yaml title="config.yaml"
+    models:
+      - name: Claude Sonnet 4.5 (Azure)
+        provider: anthropic  # Use native Anthropic provider
+        model: claude-sonnet-4-5
+        apiBase: https://<RESOURCE_NAME>.services.ai.azure.com/anthropic/v1
+        apiKey: ${AZURE_API_KEY}
+        roles:
+          - chat
+          - edit
+          - apply
+        capabilities:
+          - tool_use
+          - image_input
+    ```
   </Tab>
   <Tab title="JSON (Deprecated)">
-  ```json title="config.json"
-  {
-    "models": [{
-        "title": "<MODEL_NAME>",
-        "provider": "azure",
-        "model": "<MODEL_ID>",
-        "apiBase": "<YOUR_DEPLOYMENT_BASE>",
-        "deployment": "<YOUR_DEPLOYMENT_NAME>",
-        "apiKey": "<YOUR_AZURE_API_KEY>", // If you use subscription key, try using Azure gateway to rename it apiKey
-        "apiType": "azure-foundry" // Or "azure-openai" if using OpenAI models
-    }]
-  }
-  ```
+    ```json title="config.json"
+    {
+      "models": [{
+        "title": "Claude Sonnet 4.5 (Azure)",
+        "provider": "anthropic",
+        "model": "claude-sonnet-4-5",
+        "apiBase": "https://<RESOURCE_NAME>.services.ai.azure.com/anthropic/v1",
+        "apiKey": "<YOUR_AZURE_API_KEY>"
+      }]
+    }
+    ```
   </Tab>
 </Tabs>
 
-## Azure OpenAI Service (Alternative)
+<Tip>
+
+  **Finding your endpoint**: In Azure AI Foundry, select your Anthropic model deployment, then go to **Endpoint** → **Target URI**.
+
+  Example: `https://resource.services.ai.azure.com/anthropic/v1/messages`
+
+  Use everything before `/messages` as your `apiBase`.
+
+</Tip>
+
+### DeepSeek
+
+```yaml title="config.yaml"
+models:
+  - name: DeepSeek Chat (Azure)
+    provider: deepseek  # Use native DeepSeek provider
+    model: deepseek-chat
+    apiBase: https://<RESOURCE_NAME>.services.ai.azure.com/deepseek/v1
+    apiKey: ${AZURE_API_KEY}
+```
+
+### Other Providers
+
+For other providers on Azure AI Foundry (Meta Llama, Cohere, etc.), follow the same pattern:
+
+1. Use the **native provider name** (not `azure`)
+2. Set `apiBase` to `https://<RESOURCE_NAME>.services.ai.azure.com/<PROVIDER>/v1`
+3. Use your Azure API key
 
 <Info>
-  Get access to the Azure OpenAI service [here](https://azure.microsoft.com/en-us/products/ai-services/openai-service)
+
+  Continue automatically detects Azure AI Foundry endpoints and uses the correct authentication headers (`api-key` instead of `x-api-key`).
+
 </Info>
 
-Azure OpenAI Service requires a handful of additional parameters to be configured, such as a deployment name and API base URL.
+## Azure OpenAI Service (GPT Models Only)
 
-To find this information in _Azure AI Foundry_, first select the model that you would like to connect. Then visit _Endpoint_ > _Target URI_.
+<Info>
 
-For example, a Target URI of `https://just-an-example.openai.azure.com/openai/deployments/gpt-4o-july/chat/completions?api-version=2023-03-15-preview` would map to the following:
+  Azure OpenAI Service is Microsoft's managed deployment of OpenAI's GPT models.
+
+  Get access to Azure OpenAI Service [here](https://azure.microsoft.com/en-us/products/ai-services/openai-service).
+
+</Info>
+
+**Key difference**: Azure OpenAI Service uses `provider: azure` and requires a deployment name.
+
+### Finding Your Endpoint
+
+In the Azure Portal, navigate to your Azure OpenAI resource:
+
+1. Select your GPT model deployment
+2. Go to **Endpoint** → **Target URI**
+3. Extract the values from the URL
+
+**Example Target URI**:
+```
+https://just-an-example.openai.azure.com/openai/deployments/gpt-4o-july/chat/completions?api-version=2023-03-15-preview
+```
+
+Maps to:
 
 <Tabs>
 	<Tab title="YAML">
     ```yaml title="config.yaml"
-    name: My Config
-    version: 0.0.1
-    schema: v1
-
     models:
-      - name: <MODEL_NAME>
-        model: <MODEL_ID>
-        provider: azure
+      - name: GPT-4o (Azure OpenAI)
+        provider: azure  # Azure provider for Azure OpenAI Service
+        model: gpt-4o
         apiBase: https://just-an-example.openai.azure.com
-        apiKey: <YOUR_AZURE_API_KEY>
+        apiKey: ${AZURE_API_KEY}
         env:
-          apiVersion: <API_VERSION>
-          deployment: <MODEL_DEPLOYMENT>
+          deployment: gpt-4o-july  # Your deployment name
+          apiVersion: 2023-03-15-preview
           apiType: azure-openai
     ```
   </Tab>
   <Tab title="JSON (Deprecated)">
     ```json title="config.json"
     {
-      "title": "<MODEL_NAME>",
-      "model": "<MODEL_ID>",
-      "provider": "azure",
-      "apiBase": "https://just-an-example.openai.azure.com",
-      "deployment": "<MODEL_DEPLOYMENT>",
-      "apiVersion": "<API_VERSION>",
-      "apiKey": "<YOUR_AZURE_API_KEY>",
-      "apiType": "azure-openai"
+      "models": [{
+        "title": "GPT-4o (Azure OpenAI)",
+        "provider": "azure",
+        "model": "gpt-4o",
+        "apiBase": "https://just-an-example.openai.azure.com",
+        "deployment": "gpt-4o-july",
+        "apiVersion": "2023-03-15-preview",
+        "apiKey": "<YOUR_AZURE_API_KEY>",
+        "apiType": "azure-openai"
+      }]
     }
     ```
   </Tab>
 </Tabs>
+
+## Quick Reference: Azure OpenAI vs Azure AI Foundry
+
+| Feature | Azure OpenAI Service | Azure AI Foundry |
+|---------|---------------------|------------------|
+| **Models** | GPT models only | Multiple providers (Anthropic, DeepSeek, Meta, etc.) |
+| **Provider Config** | `provider: azure` | Use native provider (`anthropic`, `deepseek`, etc.) |
+| **URL Pattern** | `*.openai.azure.com` | `*.services.ai.azure.com` |
+| **Deployment** | Required (`deployment` field) | Not used |
+| **API Version** | Required | Not used |
+| **Example Endpoint** | `https://resource.openai.azure.com/openai/deployments/...` | `https://resource.services.ai.azure.com/anthropic/v1/...` |
+
+<Warning>
+
+  **Common Mistake**: Using `provider: azure` with Azure AI Foundry endpoints will fail.
+
+  Always use the native provider (`anthropic`, `deepseek`, etc.) for Azure AI Foundry models.
+
+</Warning>
